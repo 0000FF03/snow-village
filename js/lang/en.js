@@ -306,4 +306,12 @@ export default {
     "Good night.",
   "계단을 내려가는 발소리가 처음엔 또박또박하다가, 중간부터 빨라졌다.":
     "Her footsteps went down the stairs, steady at first, then faster from halfway on.",
+  "넘기기":
+    "Skip",
+  "멈추기":
+    "Stop",
+  "지난 대사":
+    "Log",
+  "닫기":
+    "Close",
 };

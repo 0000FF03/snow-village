@@ -75,6 +75,8 @@
       <button type="button" lang="ja">日本語</button>
       <button type="button" lang="en">EN</button>
     </div>
+    <button type="button" class="sound" id="skip" aria-pressed="false" hidden>넘기기</button>
+    <button type="button" class="sound" id="openLog" hidden>지난 대사</button>
     <button type="button" class="sound" id="menu" hidden>메인으로</button>
     <button type="button" class="sound" id="sound" aria-expanded="false" aria-controls="soundPanel">소리</button>
     <div class="sound-panel" id="soundPanel" hidden>
@@ -83,6 +85,13 @@
       <button type="button" class="btn-plain" id="mute">끄기</button>
     </div>
   </div>
+
+  <!-- 지난 대사 -->
+  <dialog class="log" id="log" aria-labelledby="logTitle">
+    <h2 id="logTitle">지난 대사</h2>
+    <div class="log-list" id="logList" tabindex="0"></div>
+    <button type="button" class="btn-plain" id="logClose">닫기</button>
+  </dialog>
 </main>
 <audio id="bgm" loop preload="none"></audio>
 <script type="module" src="js/main.js"></script>

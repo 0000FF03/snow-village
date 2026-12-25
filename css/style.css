@@ -230,6 +230,24 @@ button { font: inherit; }
 .langs [lang="ko"], .langs [lang="en"] { font-family: 'Noto Serif KR', Batang, serif; }
 .langs button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--gold); }
 .langs button:hover, .langs button:focus-visible { color: var(--gold); outline: none; }
+/* 지난 대사 */
+.log {
+  width: min(720px, calc(100vw - 24px)); height: min(760px, calc(100dvh - 32px)); padding: 22px 0 12px;
+  background: rgba(16, 20, 33, 0.97); color: var(--ink); border: 1px solid var(--line);
+}
+.log[open] { display: flex; flex-direction: column; align-items: center; }
+.log::backdrop { background: rgba(8, 11, 20, 0.6); }
+.log h2 { margin: 0 0 14px; font-size: 17px; letter-spacing: 0.1em; font-weight: 500; }
+.log-list { flex: 1; min-height: 0; width: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(243, 239, 230, 0.35) transparent; overscroll-behavior: contain; padding: 4px clamp(20px, 5vw, 44px) 20px; border-block: 1px solid var(--line); outline: none; }
+.log-list:focus-visible { border-color: var(--gold); }
+.log-list > div { margin-top: 18px; }
+.log-list p { margin: 0; font-size: 16px; line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
+:lang(ja) .log-list p { word-break: normal; line-break: strict; }
+.log-list .who { font-size: 14px; margin-bottom: 2px; }
+.log-tell { color: var(--ink-dim); }
+.log-pick { border-left: 3px solid var(--gold); padding-left: 14px; color: var(--gold); }
+.log .btn-plain { margin-top: 8px; }
+#skip[aria-pressed="true"] { color: var(--gold); border-color: var(--gold); }
 .corner { position: absolute; top: 14px; right: 14px; display: flex; gap: 8px; z-index: 20; }
 .sound {
   background: rgba(19, 24, 38, 0.6); min-height: 32px;

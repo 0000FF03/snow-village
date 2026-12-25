@@ -56,6 +56,9 @@ function paintText() {
   $('#restart').textContent = T(ending.restart);
   $('#toMenu').textContent = T(ending.menu);
   $('#menu').textContent = T('메인으로');
+  $('#skip').textContent = T('넘기기');
+  $('#openLog').textContent = $('#logTitle').textContent = T('지난 대사');
+  $('#logClose').textContent = T('닫기');
   $('#resume').textContent = T('이어하기');
   $('#start').textContent = T('시작');
   $('#openPeople').textContent = T('만난 사람');
@@ -215,7 +218,7 @@ let run = 0;             // 처음부터 다시 하면 늘어남. 지난 판의 
 
 function typeLine(text) {
   clearInterval(typing);
-  if (reduced) { line.textContent = text; typing = null; return; }
+  if (reduced || skipping) { line.textContent = text; typing = null; return; }
   line.textContent = '';
   let i = 0;
   typing = setInterval(() => {
@@ -332,10 +335,11 @@ function blink(mid) {
 // 대사 한 줄, 선택지 하나를 보여 줄 때마다 그 자리를 적어 둔다.
 // 대본을 고치면 번호가 밀리므로 그 줄의 글도 같이 적어 두고, 다르면 버린다.
 const lineText = (s) => s && (s.t || (s.choice && s.choice.map((c) => c.t).join('|')));
+const nightKey = () => Object.keys(nights).find((k) => nights[k] === lines) || null;
 function save() {
-  const night = Object.keys(nights).find((k) => nights[k] === lines) || null;
+  const night = nightKey();
   store.set('save', JSON.stringify({
-    night, pc: pc - 1, text: lineText(lines[pc - 1]), love, scene: sceneKey, sprite: spriteKey, cam: cam.dataset.cam,
+    night, pc: pc - 1, text: lineText(lines[pc - 1]), love, scene: sceneKey, sprite: spriteKey, cam: cam.dataset.cam, log,
   }));
 }
 function loadSave() {
@@ -347,6 +351,72 @@ function loadSave() {
     && (!d.sprite || sprites[d.sprite]) && Object.keys(cast).every((k) => Number.isInteger(d.love[k]) && d.love[k] >= 0);
   return ok ? d : null;
 }
+
+/* ---------- 지난 대사 ---------- */
+// 이번 판에 지나온 줄: [밤 이름 또는 null, 대본 번호, 고른 선택지 번호]
+let log = [];
+const logLine = ([night, i, pick]) => {
+  const s = (night ? nights[night] : script)?.[i];
+  return pick === undefined ? s : s?.choice?.[pick];
+};
+const logEl = $('#log');
+const logList = $('#logList');
+function openLog() {
+  stopSkip();
+  logList.replaceChildren(...log.map((e) => {
+    const s = logLine(e);
+    const div = document.createElement('div');
+    div.className = e.length > 2 ? 'log-pick' : s.who ? 'log-say' : 'log-tell';
+    if (s.who) {
+      const n = document.createElement('p');
+      n.className = 'who'; n.textContent = cast[s.who] ? T(cast[s.who].name) : s.who;
+      n.style.color = cast[s.who]?.color || '';
+      div.append(n);
+    }
+    const p = document.createElement('p');
+    p.textContent = T(s.t);
+    div.append(p);
+    return div;
+  }));
+  logEl.showModal();
+  logList.scrollTop = logList.scrollHeight;
+  logList.focus();
+}
+logEl.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === logEl) logEl.close(); });   // 바깥을 눌러도 닫힌다
+
+/* ---------- 읽은 대사 넘기기 ---------- */
+// 줄 번호 대신 글의 짧은 지문을 적어 둔다. 대본을 고치면 고친 줄만 다시 안 읽은 줄이 된다.
+const mark = (t) => { let h = 5381; for (const c of t) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+const read = new Set((store.get('read') || '').split(',').filter(Boolean));
+const skipBtn = $('#skip');
+let skipping = false;
+let skipTimer = 0;
+let wasRead = false;     // 지금 줄을 전에도 읽었는지
+function paintSkip() {
+  skipBtn.hidden = !started || !box.offsetParent || !(wasRead || skipping);
+  skipBtn.textContent = T(skipping ? '멈추기' : '넘기기');
+  skipBtn.setAttribute('aria-pressed', String(skipping));
+}
+function stopSkip() {
+  clearTimeout(skipTimer);
+  skipping = false;
+  paintSkip();
+}
+// 안 읽은 줄이 나오면 멈춘다. 선택지에서는 기다렸다가 고르고 나면 이어서 넘긴다.
+function skipOn() {
+  clearTimeout(skipTimer);
+  if (!skipping || waiting) return;
+  if (!wasRead) { stopSkip(); return; }
+  skipTimer = setTimeout(() => { if (skipping && !waiting) step(); }, 70);
+}
+function toggleSkip() {
+  if (skipping) { stopSkip(); return; }
+  skipping = true;
+  finishTyping();
+  paintSkip();
+  skipOn();
+}
+
 // 첫날 밤까지 본 사람
 const loadMet = () => (store.get('met') || '').split(',').filter((k) => cast[k]);
 
@@ -356,8 +426,8 @@ function step() {
     if (s.bg) { setScene(s.bg); setCam(null); }
     if ('show' in s) setSprite(s.show);
     if ('cam' in s) setCam(s.cam);
-    if (s.fx === 'flash') flash();
-    if (s.fx === 'blink') {
+    if (s.fx === 'flash' && !skipping) flash();
+    if (s.fx === 'blink' && !skipping) {
       waiting = true;
       const r = run;
       blink(() => { if (r !== run) return; waiting = false; step(); });
@@ -367,7 +437,17 @@ function step() {
     if (s.go) { pc = labels[s.go]; continue; }
     if (s.night) { lines = nights[pickTop(love)]; pc = 0; continue; }
     if (s.choice) { save(); showChoices(s.choice); return; }
-    if (s.t) { save(); say(s); return; }
+    if (s.t) {
+      wasRead = read.has(mark(s.t));
+      if (!wasRead) {
+        if (skipping) stopSkip();
+        read.add(mark(s.t));
+        store.set('read', [...read].join(','));
+      }
+      log.push([nightKey(), pc - 1]);
+      save(); say(s); paintSkip(); skipOn();
+      return;
+    }
   }
   if (lines !== script) showEnd();
 }
@@ -382,6 +462,7 @@ function say(s) {
   typeLine(line.dataset.full);
   // 이름표가 튀는 중에 자리를 재면 감정 표시 높이가 어긋난다
   who.getAnimations().forEach((a) => a.cancel());
+  if (skipping) return;
   if (s.emote) emote(s.who, s.emote);
   if (s.hop) hop(s.who);
 }
@@ -397,6 +478,7 @@ function showChoices(list) {
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       if (choicesEl.classList.contains('picked')) return; // 연타 막기
+      log.push([nightKey(), pc - 1, list.indexOf(opt)]);
       const gained = Object.keys(opt.love || {});
       for (const [k, v] of Object.entries(opt.love || {})) love[k] += v;
       const r = run;
@@ -452,6 +534,8 @@ function burst(el, colors) {
 
 function showEnd() {
   box.hidden = true;
+  stopSkip();
+  $('#openLog').hidden = true;
   menuBtn.hidden = true;
   setSprite(null);
   store.del('save');
@@ -470,7 +554,9 @@ function showEnd() {
 }
 
 function advance() {
-  if (!started || waiting || box.hidden) return;
+  if (!started || box.hidden || logEl.open) return;
+  if (skipping) { stopSkip(); return; }   // 넘기는 중에 누르면 멈추기만 한다
+  if (waiting) return;
   if (finishTyping()) return;
   step();
 }
@@ -478,6 +564,10 @@ function advance() {
 // 하던 것을 전부 멈추고 화면을 비운다
 function reset() {
   run += 1;
+  log = []; wasRead = false;
+  stopSkip();
+  logEl.close();
+  $('#openLog').hidden = true;
   clearInterval(typing); typing = null;
   [lid, flashEl, cam].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
   $('#title').hidden = true;
@@ -499,11 +589,14 @@ function begin(from) {
   if (from) {
     if (from.night) lines = nights[from.night];
     pc = from.pc;
+    log = Array.isArray(from.log) ? from.log.filter((e) => Array.isArray(e) && logLine(e)?.t) : [];
+    if (log.at(-1)?.[1] === pc && log.at(-1).length === 2) log.pop();   // 이 줄은 곧 다시 적힌다
     love = { ...love, ...from.love };
     setScene(from.scene); setSprite(from.sprite); setCam(from.cam);
   } else whiteout();
   box.hidden = false;
   menuBtn.hidden = false;
+  $('#openLog').hidden = false;
   stage.classList.add('playing');
   if (soundOn) { bgm.currentTime = 0; playBgm(); }
   step();
@@ -558,6 +651,9 @@ on('#peopleBack', () => { showTitle(); $('#openPeople').focus({ preventScroll: t
 on('#restart', () => begin());
 on('#toMenu', showTitle);
 on('#menu', showTitle);
+on('#skip', toggleSkip);
+on('#openLog', openLog);
+on('#logClose', () => logEl.close());
 zeta.addEventListener('click', (e) => { if (!site.zetaUrl) e.preventDefault(); e.stopPropagation(); });
 // 소리 창이 열려 있을 때 바깥을 누르면 창만 닫는다
 stage.addEventListener('click', () => { if (!soundPanel.hidden) openSound(false); else advance(); });
