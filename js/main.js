@@ -6,6 +6,22 @@ const store = {
   set(k, v) { try { localStorage.setItem('nv.' + k, v); } catch { /* 저장 못 해도 진행에는 문제 없음 */ } },
   del(k) { try { localStorage.removeItem('nv.' + k); } catch { /* 위와 같음 */ } },
 };
+/* ---------- 언어 ---------- */
+// 대본과 화면 글은 한국어가 원본이고, 다른 언어는 보여 줄 때만 js/lang/에서 짝을 찾아 바꾼다.
+const LANGS = ['ko', 'ja', 'en'];
+let lang = 'ko';
+let dict = {};
+const T = (s) => dict[s] ?? s;
+async function loadLang(code) {
+  try {
+    const next = code === 'ko' ? {} : (await import(`./lang/${code}.js`)).default;
+    dict = next; lang = code;
+  } catch { /* 못 받으면 지금 언어 그대로 */ }
+}
+// 주소의 ?lang= → 지난번에 고른 언어 → 브라우저 언어 순서. 셋 다 아니면 영어
+await loadLang([new URLSearchParams(location.search).get('lang'), store.get('lang'), (navigator.language || '').slice(0, 2)]
+  .find((c) => LANGS.includes(c)) || 'en');
+
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- 호감도 1위 고르기 ---------- */
@@ -24,24 +40,45 @@ console.assert(pickTop({ seola: 1, eulhee: 0, haram: 4 }) === 'haram', '하람 �
 
 /* ---------- 제목 화면 ---------- */
 // 제목은 앞 세 단어(작게) / 뒤 두 단어(크게) 두 줄 세로쓰기
-{
-  const w = site.title.split(' ');
-  const small = document.createElement('span'); small.className = 'small'; small.textContent = w.slice(0, 3).join(' ');
-  const big = document.createElement('span'); big.className = 'big'; big.textContent = w.slice(3).join(' ');
-  $('#titleMain').append(small, big);
-}
-$('#titleSub').textContent = site.sub;
-$('#titleTag').innerHTML = site.tagline.map((l) => `<span>${l}</span>`).join('');
-$('#endTitle').textContent = ending.title;
-$('#endLines').innerHTML = ending.lines.map((l) => `<p>${l}</p>`).join('');
-$('#restart').textContent = ending.restart;
-$('#toMenu').textContent = ending.menu;
 const zeta = $('#zeta');
+function paintText() {
+  document.documentElement.lang = lang;
+  document.title = T(site.title);
+  $('meta[name="description"]').content = T('크리스마스까지, 산길은 열리지 않는다. 눈의 마을에서 보내는 첫날 밤.');
+  const w = site.title.split(' ');
+  const small = document.createElement('span'); small.className = 'small'; small.textContent = T(w.slice(0, 3).join(' '));
+  const big = document.createElement('span'); big.className = 'big'; big.textContent = T(w.slice(3).join(' '));
+  $('#titleMain').replaceChildren(small, ' ', big);
+  $('#titleSub').textContent = site.sub;
+  $('#titleTag').innerHTML = site.tagline.map((l) => `<span>${T(l)}</span>`).join('');
+  $('#endTitle').textContent = T(ending.title);
+  $('#endLines').innerHTML = ending.lines.map((l) => `<p>${T(l)}</p>`).join('');
+  $('#restart').textContent = T(ending.restart);
+  $('#toMenu').textContent = T(ending.menu);
+  $('#menu').textContent = T('메인으로');
+  $('#resume').textContent = T('이어하기');
+  $('#start').textContent = T('시작');
+  $('#openPeople').textContent = T('만난 사람');
+  $('#people').setAttribute('aria-label', T('만난 사람'));
+  $('#peopleBack').textContent = T('돌아가기');
+  $('#title .menu').setAttribute('aria-label', T('메인 메뉴'));
+  $('#soundPanel label').textContent = T('음악 크기');
+  zeta.textContent = T(site.zetaUrl ? ending.zetaLabel : ending.zetaWaiting);
+  document.querySelectorAll('#langs button').forEach((b) => b.setAttribute('aria-pressed', String(b.lang === lang)));
+}
+paintText();
+$('#langs').addEventListener('click', async (e) => {
+  e.stopPropagation();
+  const code = e.target.lang;
+  if (!code || code === lang) return;
+  await loadLang(code);
+  store.set('lang', lang);
+  paintText();
+  paintSound();
+});
 if (site.zetaUrl) {
   zeta.href = site.zetaUrl; zeta.target = '_blank'; zeta.rel = 'noopener';
-  zeta.textContent = ending.zetaLabel;
 } else {
-  zeta.textContent = ending.zetaWaiting;
   zeta.setAttribute('aria-disabled', 'true');
   zeta.classList.add('waiting');
 }
@@ -59,9 +96,9 @@ let vol = savedVol >= 0 && savedVol <= 100 ? savedVol : 55;
 let soundOn = store.get('sound') !== 'off';
 let heard = false;       // 한 번이라도 시작했는지. 그 전에는 브라우저가 소리를 막는다
 function paintSound() {
-  soundBtn.textContent = soundOn ? `소리 ${vol}` : '소리 꺼짐';
-  soundBtn.setAttribute('aria-label', soundOn ? `소리 조절, 지금 ${vol}` : '소리 조절, 지금 꺼짐');
-  mute.textContent = soundOn ? '끄기' : '켜기';
+  soundBtn.textContent = soundOn ? `${T('소리')} ${vol}` : T('소리 꺼짐');
+  soundBtn.setAttribute('aria-label', `${T('소리 조절, 지금')} ${soundOn ? vol : T('꺼짐')}`);
+  mute.textContent = T(soundOn ? '끄기' : '켜기');
   volEl.value = soundOn ? vol : 0;
   volEl.style.setProperty('--v', volEl.value + '%');
 }
@@ -156,7 +193,7 @@ function setSprite(key) {
   if (loaded.has(key)) sprite.hidden = false;   // 바로 다음 줄의 감정 표시가 머리 위에 뜨도록
   sprite.onerror = () => { sprite.hidden = true; };
   sprite.onload = () => { sprite.hidden = false; };
-  sprite.alt = cast[key.split('.')[0]].name;
+  sprite.alt = T(cast[key.split('.')[0]].name);
   sprite.src = src;
 }
 
@@ -185,7 +222,7 @@ function typeLine(text) {
     i += 1;
     line.textContent = text.slice(0, i);
     if (i >= text.length) { clearInterval(typing); typing = null; }
-  }, 28);
+  }, lang === 'en' ? 15 : 28);   // 영어는 글자 수가 두 배쯤이라 빨리 찍는다
 }
 function finishTyping() {
   if (!typing) return false;
@@ -337,12 +374,12 @@ function step() {
 
 function say(s) {
   const c = cast[s.who];
-  who.textContent = c ? c.name : (s.who || '');
+  who.textContent = c ? T(c.name) : (s.who || '');
   who.style.color = c ? c.color : '';
   who.hidden = !s.who;
   box.classList.toggle('narration', !s.who);
-  line.dataset.full = s.t;
-  typeLine(s.t);
+  line.dataset.full = T(s.t);
+  typeLine(line.dataset.full);
   // 이름표가 튀는 중에 자리를 재면 감정 표시 높이가 어긋난다
   who.getAnimations().forEach((a) => a.cancel());
   if (s.emote) emote(s.who, s.emote);
@@ -356,7 +393,7 @@ function showChoices(list) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'choice';
-    b.textContent = opt.t;
+    b.textContent = T(opt.t);
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       if (choicesEl.classList.contains('picked')) return; // 연타 막기
@@ -382,6 +419,7 @@ function showChoices(list) {
     b.style.setProperty('--i', choicesEl.children.length);
     choicesEl.append(b);
   }
+  stage.style.setProperty('--box', box.offsetHeight + 'px');   // 대사가 길어 창이 커져도 겹치지 않게
   stage.classList.add('choosing');
   choicesEl.hidden = false;
   choicesEl.querySelector('button').focus();
@@ -424,7 +462,7 @@ function showEnd() {
   for (const [k, c] of Object.entries(cast)) {
     const li = document.createElement('li');
     if (k === top) li.className = 'top';
-    li.innerHTML = `<span class="hn" style="color:${c.color}">${c.name}</span><span class="hv" aria-label="호감도 ${love[k]}">${'●'.repeat(love[k])}${'○'.repeat(Math.max(0, 4 - love[k]))}</span>`;
+    li.innerHTML = `<span class="hn" style="color:${c.color}">${T(c.name)}</span><span class="hv" aria-label="${T('호감도')} ${love[k]}">${'●'.repeat(love[k])}${'○'.repeat(Math.max(0, 4 - love[k]))}</span>`;
     hearts.append(li);
   }
   $('#end').hidden = false;
@@ -443,6 +481,7 @@ function reset() {
   clearInterval(typing); typing = null;
   [lid, flashEl, cam].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
   $('#title').hidden = true;
+  $('#langs').hidden = true;
   $('#people').hidden = true;
   $('#end').hidden = true;
   stage.classList.remove('choosing');
@@ -482,6 +521,7 @@ function showTitle() {
   // 하룻밤을 끝까지 보고 나면 산길이 아니라 불 켜진 마을에서 시작한다
   setScene(loadMet().length ? 'village' : 'forest');
   $('#resume').hidden = !loadSave();
+  $('#langs').hidden = false;
   $('#title').hidden = false;
 }
 function showPeople() {
@@ -499,12 +539,13 @@ function showPeople() {
     img.onload = () => li.prepend(img);
     img.src = sprites[c.face];
     const add = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; li.append(p); };
-    add('person-name', known ? c.name : '？？？');
-    add('person-role', known ? c.role : '');
-    add('person-quote', known ? c.quote : people.unknown);
+    add('person-name', known ? T(c.name) : '？？？');
+    add('person-role', known ? T(c.role) : '');
+    add('person-quote', T(known ? c.quote : people.unknown));
     list.append(li);
   }
   $('#title').hidden = true;
+  $('#langs').hidden = true;
   $('#people').hidden = false;
   $('#peopleBack').focus();
 }

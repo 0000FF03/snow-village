@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#151b29">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;700&family=Noto+Serif+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -70,6 +70,11 @@
   <div class="lid" id="lid" aria-hidden="true"></div>
 
   <div class="corner">
+    <div class="langs" id="langs" role="group" aria-label="Language">
+      <button type="button" lang="ko">한국어</button>
+      <button type="button" lang="ja">日本語</button>
+      <button type="button" lang="en">EN</button>
+    </div>
     <button type="button" class="sound" id="menu" hidden>메인으로</button>
     <button type="button" class="sound" id="sound" aria-expanded="false" aria-controls="soundPanel">소리</button>
     <div class="sound-panel" id="soundPanel" hidden>
