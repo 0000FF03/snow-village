@@ -83,7 +83,7 @@ button { font: inherit; }
 #snow { transition: opacity 1.2s ease; }
 
 .sprite {
-  position: absolute; left: 50%; bottom: 0;
+  position: absolute; left: 50%; bottom: -36px;   /* 통 튀어도(14px) 그림 아래 끝이 안 보이게 */
   height: min(86vh, 960px, 165vw); aspect-ratio: 900 / 1060;
   transform: translateX(-50%);
   filter: drop-shadow(0 0 24px rgba(0, 0, 0, 0.35));
