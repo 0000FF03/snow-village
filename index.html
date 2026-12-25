@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>길 잃은 사람만 오는 마을</title>
+<meta name="claude:search" content="눈 내리는 산속 마을을 배경으로 한 짧은 크리스마스 미연시 맛보기입니다. 대사를 넘기고 선택지를 고르면 세 인물의 호감도가 바뀌고, 첫날 밤 가장 가까워진 사람이 찾아옵니다. 밤 남색 화면에 눈이 내리고 세로쓰기 제목이 뜨는 비주얼 노벨 형식입니다.">
+
+<meta name="description" content="크리스마스까지, 산길은 열리지 않는다. 눈의 마을에서 보내는 첫날 밤.">
+<meta name="theme-color" content="#151b29">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="stage" class="stage" data-scene="forest">
+  <!-- 카메라: 확대할 때 배경·뒤쪽 눈·캐릭터가 같이 움직인다 -->
+  <div class="cam" id="cam">
+    <div class="bg" id="bg" aria-hidden="true"></div>
+    <canvas class="snow" id="snow" aria-hidden="true"></canvas>
+    <img class="sprite" id="sprite" alt="" hidden>
+  </div>
+  <canvas class="snow snow-front" id="snowFront" aria-hidden="true"></canvas>
+
+  <!-- 제목 화면 -->
+  <section class="title" id="title">
+    <div class="title-text">
+      <h1 id="titleMain"></h1>
+      <p class="title-sub" id="titleSub"></p>
+    </div>
+    <p class="title-tag" id="titleTag"></p>
+    <nav class="menu" aria-label="메인 메뉴">
+      <button type="button" id="resume" hidden>이어하기</button>
+      <button type="button" id="start">시작</button>
+      <button type="button" id="openPeople">만난 사람</button>
+    </nav>
+  </section>
+
+  <!-- 만난 사람 -->
+  <section class="people" id="people" hidden aria-label="만난 사람">
+    <ul id="peopleList"></ul>
+    <button type="button" class="btn-plain" id="peopleBack">돌아가기</button>
+  </section>
+
+  <!-- 대사창 -->
+  <section class="box" id="box" hidden aria-live="polite" tabindex="-1">
+    <p class="who" id="who"></p>
+    <p class="line" id="line"></p>
+    <span class="next" id="next" aria-hidden="true">▼</span>
+  </section>
+
+  <!-- 선택지 -->
+  <section class="choices" id="choices" hidden></section>
+
+  <!-- 끝 -->
+  <section class="end" id="end" hidden>
+    <h2 id="endTitle"></h2>
+    <div id="endLines"></div>
+    <ul class="hearts" id="hearts"></ul>
+    <div class="end-actions">
+      <a class="btn-zeta" id="zeta"></a>
+      <button type="button" class="btn-plain" id="restart"></button>
+      <button type="button" class="btn-plain" id="toMenu"></button>
+    </div>
+  </section>
+
+  <!-- 화면 전환용 덮개: 흰 빛, 눈꺼풀 -->
+  <div class="flash" id="flash" aria-hidden="true"></div>
+  <div class="lid" id="lid" aria-hidden="true"></div>
+
+  <div class="corner">
+    <button type="button" class="sound" id="menu" hidden>메인으로</button>
+    <button type="button" class="sound" id="sound" aria-expanded="false" aria-controls="soundPanel">소리</button>
+    <div class="sound-panel" id="soundPanel" hidden>
+      <label for="vol">음악 크기</label>
+      <input type="range" id="vol" min="0" max="100" step="5">
+      <button type="button" class="btn-plain" id="mute">끄기</button>
+    </div>
+  </div>
+</main>
+<audio id="bgm" loop preload="none"></audio>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
